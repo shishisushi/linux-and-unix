@@ -1,0 +1,51 @@
+name: logops
+
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: logops-web:1.0
+    env_file: .env
+    ports:
+      - "${WEB_PORT:?WEB_PORT 未设置，请先执行 ./init.sh}:8080"
+    volumes:
+      - ./data/logs:/var/log/nginx
+      - ./out:/usr/share/nginx/html/report:ro
+      - ./conf/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./conf/default.conf:/etc/nginx/conf.d/default.conf:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - frontend
+
+  db:
+    image: mysql:8.0
+    profiles: ["db"]
+    environment:
+      MYSQL_ROOT_PASSWORD: "${MYSQL_ROOT_PASSWORD:?MYSQL_ROOT_PASSWORD 未设置}"
+      MYSQL_DATABASE: "${MYSQL_DATABASE:-logops}"
+      MYSQL_USER: "${MYSQL_USER:-logops}"
+      MYSQL_PASSWORD: "${MYSQL_PASSWORD:?MYSQL_PASSWORD 未设置}"
+    volumes:
+      - dbdata:/var/lib/mysql
+    restart: unless-stopped
+    networks:
+      - frontend
+
+volumes:
+  dbdata:
+
+networks:
+  frontend:
+    driver: bridge

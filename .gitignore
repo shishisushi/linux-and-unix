@@ -1,0 +1,22 @@
+# secrets
+.env
+**/.env
+.env.bak.*
+**/.env.bak.*
+
+# runtime outputs
+logops/out/
+logops/data/logs/*
+!logops/data/logs/.gitkeep
+logops/dist/
+
+# temp / OS / assignment source
+_access_profile.txt
+~$*
+*.tmp
+.DS_Store
+Thumbs.db
+*.docx
+
+# the project keeps its own copy under logops/data/samples/
+/access.log

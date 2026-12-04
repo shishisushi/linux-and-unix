@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shell 编程 · Unix &amp; Linux 课程站</title>
+<link rel="stylesheet" href="/assets/css/site.css">
+<script src="/assets/js/app.js" defer></script>
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="/"><img src="/assets/img/logo.svg" alt="">Unix &amp; Linux 课程站</a>
+  <nav class="site-nav" aria-label="主导航">
+    <a href="/">首页</a>
+    <a href="/courses/">课程</a>
+    <a href="/news/">通知</a>
+    <a href="/download/">资料</a>
+    <a href="/about.html">关于</a>
+    <a href="/report/">报告</a>
+  </nav>
+</header>
+
+<main>
+<article>
+  <h1>Shell 编程：让命令可重复</h1>
+  <div class="post-meta">第 4–6 讲 · 约 8 学时 · 实验 3 个</div>
+  <p>脚本的价值不在“能跑一次”，而在“换台机器、隔一周、别人来跑，结果一样”。这一章围绕幂等、参数校验和失败退出展开。</p>
+
+  <h2>三条硬规矩</h2>
+  <ol>
+    <li>开头写 <code>set -euo pipefail</code>，别让失败被吞掉；</li>
+    <li>所有参数加引号，路径里有空格是常态；</li>
+    <li>缺参数打印用法并 <code>exit 2</code>，不要“猜一个默认值”。</li>
+  </ol>
+
+  <h2>一个带校验的骨架</h2>
+  <pre><code>#!/usr/bin/env bash
+set -euo pipefail
+
+usage() { echo "用法: $0 --log FILE" >&2; exit 2; }
+
+LOG=""
+while (( $# )); do
+  case "$1" in
+    --log) [[ $# -ge 2 ]] || usage; LOG=$2; shift 2 ;;
+    -h|--help) usage ;;
+    *) usage ;;
+  esac
+done
+
+[[ -n "$LOG" && -r "$LOG" ]] || { echo "日志不可读" >&2; exit 3; }
+awk '{print $1}' "$LOG" | sort -u | wc -l</code></pre>
+
+  <h2>实验</h2>
+  <p>把上面的骨架补成 <code>count-ips.sh</code>：支持 <code>--log</code>、<code>--top</code>、<code>--help</code>，缺参数退出 2，日志不存在退出 3。用 <code>shellcheck</code> 跑一遍，告警清零。</p>
+</article>
+</main>
+
+<footer class="site-footer">
+  <span>© <span id="year">2026</span> Unix &amp; Linux 课程组</span>
+  <span><a href="/courses/">返回课程目录</a></span>
+</footer>
+</body>
+</html>

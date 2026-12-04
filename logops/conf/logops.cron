@@ -1,0 +1,6 @@
+PATH=/usr/local/bin:/usr/bin:/bin
+SHELL=/bin/bash
+MAILTO=""
+# logops-managed: do not edit manually
+*/5 * * * * cd @ROOT@ && /usr/bin/flock -n /tmp/logops-check.lock @ROOT@/check.sh --quiet >> @ROOT@/out/cron.log 2>&1
+10 7 * * * cd @ROOT@ && /usr/bin/flock -n /tmp/logops-analyze.lock @ROOT@/analyze.sh --log @LOG_PATH@ --top @TOP_N@ --out @ROOT@/out >> @ROOT@/out/cron.log 2>&1

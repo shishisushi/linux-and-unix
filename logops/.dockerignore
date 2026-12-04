@@ -1,0 +1,12 @@
+.git
+.gitignore
+.env
+.env.example
+out
+data
+dist
+docs
+tests
+templates
+*.md
+*.log

@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>logops · 站点访问看板</title>
+<style>
+  :root {
+    --bg: #0f172a; --panel: #1e293b; --line: #334155;
+    --text: #e2e8f0; --muted: #94a3b8; --accent: #38bdf8;
+    --ok: #34d399; --warn: #fbbf24; --bad: #f87171;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 24px; background: var(--bg); color: var(--text);
+    font: 14px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans SC", sans-serif;
+  }
+  header { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+  h1 { margin: 0; font-size: 22px; letter-spacing: .5px; }
+  h2 { margin: 0 0 12px; font-size: 16px; color: var(--accent); }
+  .meta { color: var(--muted); font-size: 12px; text-align: right; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
+  .card, section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+  .card { padding: 14px 16px; }
+  .card .label { color: var(--muted); font-size: 12px; }
+  .card .value { font-size: 24px; font-weight: 700; margin-top: 4px; word-break: break-all; }
+  .card .hint { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  section { padding: 16px; margin-bottom: 16px; overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: left; }
+  th { color: var(--muted); font-weight: 500; white-space: nowrap; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  tr:last-child td { border-bottom: 0; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px; word-break: break-all; }
+  .bars { display: flex; align-items: flex-end; gap: 6px; height: 180px; padding-top: 8px; }
+  .bar { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; gap: 4px; }
+  .bar .fill { width: 100%; background: linear-gradient(180deg, var(--accent), #0ea5e9); border-radius: 3px 3px 0 0; min-height: 1px; }
+  .bar .n { color: var(--muted); font-size: 10px; }
+  .bar .h { color: var(--muted); font-size: 10px; }
+  .inline { display: flex; gap: 18px; flex-wrap: wrap; color: var(--muted); font-size: 12px; }
+  .pill { display: inline-block; padding: 1px 8px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); }
+  .err { color: var(--bad); }
+  .footer { color: var(--muted); font-size: 12px; margin-top: 8px; }
+  @media (max-width: 640px) { body { padding: 12px; } .meta { text-align: left; } }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>logops · 站点访问看板</h1>
+    <div class="inline">
+      <span id="meta-log">日志: -</span>
+      <span id="meta-format">格式: -</span>
+      <span id="meta-tz">时区: -</span>
+      <span id="meta-time">生成: -</span>
+    </div>
+  </div>
+  <div class="meta">数据来自同目录 CSV；刷新即最新<br><span id="status" class="pill">加载中…</span></div>
+</header>
+
+<div class="grid">
+  <div class="card"><div class="label">总请求数</div><div class="value" id="kpi-total">-</div><div class="hint" id="kpi-invalid">-</div></div>
+  <div class="card"><div class="label">独立 IP</div><div class="value" id="kpi-ips">-</div><div class="hint">按 $remote_addr 去重</div></div>
+  <div class="card"><div class="label">5xx</div><div class="value" id="kpi-5xx">-</div><div class="hint">服务端错误</div></div>
+  <div class="card"><div class="label">峰值时段</div><div class="value" id="kpi-peak">-</div><div class="hint" id="kpi-peak-n">-</div></div>
+  <div class="card"><div class="label">TOP 200 页面</div><div class="value mono" id="kpi-top">-</div><div class="hint" id="kpi-top-n">-</div></div>
+  <div class="card"><div class="label">平均响应时间</div><div class="value" id="kpi-rt">-</div><div class="hint" id="kpi-p95">-</div></div>
+</div>
+
+<section>
+  <h2>TOP 200 页面</h2>
+  <table>
+    <thead><tr><th class="num">#</th><th>URL</th><th class="num">次数</th><th class="num">占比</th><th class="num">独立 IP</th></tr></thead>
+    <tbody id="rows-pages"></tbody>
+  </table>
+</section>
+
+<section>
+  <h2>TOP 404（扫描 / 坏链）</h2>
+  <table>
+    <thead><tr><th class="num">#</th><th>URL</th><th class="num">次数</th><th class="num">占比</th><th class="num">独立 IP</th></tr></thead>
+    <tbody id="rows-404"></tbody>
+  </table>
+</section>
+
+<section>
+  <h2>状态码分布</h2>
+  <table>
+    <thead><tr><th>状态码</th><th class="num">次数</th><th class="num">占比</th></tr></thead>
+    <tbody id="rows-status"></tbody>
+  </table>
+</section>
+
+<section>
+  <h2>访问时段（0–23 点，日志原时区）</h2>
+  <div class="bars" id="bars"></div>
+  <div class="footer" id="hour-note"></div>
+</section>
+
+<section>
+  <h2>数据质量</h2>
+  <table>
+    <thead><tr><th>项</th><th class="num">数量</th></tr></thead>
+    <tbody id="rows-quality"></tbody>
+  </table>
+</section>
+
+<script>
+(function () {
+  "use strict";
+
+  function parseCSV(text) {
+    var rows = [], row = [], field = "", quoted = false, i, ch;
+    text = text.replace(/^\uFEFF/, "");
+    for (i = 0; i < text.length; i++) {
+      ch = text[i];
+      if (quoted) {
+        if (ch === '"' && text[i + 1] === '"') { field += '"'; i++; }
+        else if (ch === '"') { quoted = false; }
+        else { field += ch; }
+      } else {
+        if (ch === '"') { quoted = true; }
+        else if (ch === ',') { row.push(field); field = ""; }
+        else if (ch === '\n') { row.push(field); rows.push(row); row = []; field = ""; }
+        else if (ch !== '\r') { field += ch; }
+      }
+    }
+    if (field !== "" || row.length) { row.push(field); rows.push(row); }
+    return rows;
+  }
+
+  function table(rows) {
+    if (!rows.length) return [];
+    var head = rows[0], out = [];
+    for (var i = 1; i < rows.length; i++) {
+      if (rows[i].length === 1 && rows[i][0] === "") continue;
+      var obj = {};
+      for (var j = 0; j < head.length; j++) obj[head[j]] = rows[i][j] === undefined ? "" : rows[i][j];
+      out.push(obj);
+    }
+    return out;
+  }
+
+  function q(id) { return document.getElementById(id); }
+  function txt(id, value) { q(id).textContent = value; }
+  function num(v, fallback) { var n = Number(v); return isFinite(n) ? n : (fallback || 0); }
+
+  function addRow(tbody, cells, monoIndex) {
+    var tr = document.createElement("tr");
+    cells.forEach(function (cell, idx) {
+      var td = document.createElement("td");
+      td.textContent = cell;
+      if (idx === monoIndex) td.className = "mono";
+      tr.appendChild(td);
+    });
+    tbody.appendChild(tr);
+  }
+
+  function fmtPct(v) { return (v === "" || v === undefined) ? "-" : v + "%"; }
+
+  function renderTop(id, rows) {
+    var tbody = q(id);
+    tbody.textContent = "";
+    if (!rows.length) { addRow(tbody, ["-", "无数据", "-", "-", "-"]); return; }
+    rows.forEach(function (r) {
+      addRow(tbody, [r.rank, r.url, r.hits, fmtPct(r.share_pct), r.unique_ips], 1);
+    });
+  }
+
+  function load(name) {
+    return fetch(name, { cache: "no-store" }).then(function (r) {
+      if (!r.ok) throw new Error(name + " HTTP " + r.status);
+      return r.text();
+    });
+  }
+
+  Promise.all([load("summary.csv"), load("top_pages.csv"), load("top_404.csv"), load("status.csv"), load("hourly.csv")])
+    .then(function (all) {
+      var summaryRows = table(parseCSV(all[0]));
+      var summary = {};
+      summaryRows.forEach(function (r) { summary[r.metric] = r.value; });
+
+      txt("meta-log", "日志: " + (summary.log_file || "-"));
+      txt("meta-format", "格式: " + (summary.log_format || "-"));
+      txt("meta-tz", "时区: " + (summary.log_timezone || "-"));
+      txt("meta-time", "生成: " + (summary.generated_at || "-"));
+
+      txt("kpi-total", summary.total_requests || "-");
+      txt("kpi-invalid", "非 HTTP " + (summary.invalid_requests || "0") + " · 跳过 " + (summary.skipped_lines || "0"));
+      txt("kpi-ips", summary.unique_ips || "-");
+      txt("kpi-5xx", summary.status_5xx || "0");
+      txt("kpi-peak", (summary.peak_hour !== undefined ? String(summary.peak_hour).padStart(2, "0") : "-") + ":00");
+      txt("kpi-peak-n", (summary.peak_hour_requests || "0") + " 次");
+      txt("kpi-top", summary.top_page || "-");
+      txt("kpi-top-n", (summary.top_page_hits || "0") + " 次");
+      txt("kpi-rt", summary.avg_rt_ms === "n/a" ? "n/a" : (summary.avg_rt_ms || "-") + " ms");
+      txt("kpi-p95", summary.p95_rt_ms === "n/a" ? "无 $request_time" : "P95 " + summary.p95_rt_ms + " ms");
+
+      renderTop("rows-pages", table(parseCSV(all[1])));
+      renderTop("rows-404", table(parseCSV(all[2])));
+
+      var st = table(parseCSV(all[3])), stb = q("rows-status");
+      stb.textContent = "";
+      st.forEach(function (r) { addRow(stb, [r.status, r.count, fmtPct(r.share_pct)]); });
+
+      var hours = table(parseCSV(all[4])), max = 1, bars = q("bars");
+      hours.forEach(function (r) { max = Math.max(max, num(r.requests)); });
+      bars.textContent = "";
+      hours.forEach(function (r) {
+        var n = num(r.requests), w = Math.max(1, Math.round(n / max * 100));
+        var wrap = document.createElement("div"); wrap.className = "bar";
+        var fill = document.createElement("div"); fill.className = "fill"; fill.style.height = w + "%";
+        fill.title = r.hour + ":00 — " + n + " 次 (" + r.share_pct + "%)";
+        var h = document.createElement("div"); h.className = "h"; h.textContent = r.hour;
+        var label = document.createElement("div"); label.className = "n"; label.textContent = n;
+        wrap.appendChild(label); wrap.appendChild(fill); wrap.appendChild(h);
+        bars.appendChild(wrap);
+      });
+      txt("hour-note", "峰值 " + (summary.peak_hour || "-") + " 点 · " + (summary.peak_hour_requests || "0") + " 次 · 时区 " + (summary.log_timezone || "-"));
+
+      var quality = [
+        ["总行数", summary.total_lines || "0"],
+        ["可解析", summary.parsed_lines || "0"],
+        ["跳过（结构不完整）", summary.skipped_lines || "0"],
+        ["非 HTTP 请求", summary.invalid_requests || "0"],
+        ["absolute-form", summary.absolute_form_requests || "0"],
+        ["PRI", summary.pri_requests || "0"],
+        ["疑似扫描请求（启发式）", summary.suspicious_requests || "0"]
+      ];
+      var qb = q("rows-quality"); qb.textContent = "";
+      quality.forEach(function (row) { addRow(qb, row); });
+
+      txt("status", "已加载");
+    })
+    .catch(function (e) {
+      txt("status", "加载失败");
+      q("status").className = "pill err";
+      console.error(e);
+    });
+})();
+</script>
+</body>
+</html>

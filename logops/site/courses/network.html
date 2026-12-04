@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nginx 与日志 · Unix &amp; Linux 课程站</title>
+<link rel="stylesheet" href="/assets/css/site.css">
+<script src="/assets/js/app.js" defer></script>
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="/"><img src="/assets/img/logo.svg" alt="">Unix &amp; Linux 课程站</a>
+  <nav class="site-nav" aria-label="主导航">
+    <a href="/">首页</a>
+    <a href="/courses/">课程</a>
+    <a href="/news/">通知</a>
+    <a href="/download/">资料</a>
+    <a href="/about.html">关于</a>
+    <a href="/report/">报告</a>
+  </nav>
+</header>
+
+<main>
+<article>
+  <h1>Nginx 与日志：请求留下了什么</h1>
+  <div class="post-meta">第 13–14 讲 · 约 4 学时 · 实验 1 个</div>
+  <p>浏览器的一次访问，到了 nginx 这里会变成一行文本。分析日志，本质上是在还原“谁、什么时候、请求了什么、结果如何”。</p>
+
+  <h2>combined 格式</h2>
+  <pre><code>log_format main '$remote_addr - $remote_user [$time_local] "$request" '
+                '$status $body_bytes_sent "$http_referer" '
+                '"$http_user_agent"';</code></pre>
+  <p>字段依次是：客户端地址、用户、时间、请求行、状态码、响应字节、来源页、User-Agent。做性能分析时再加一个 <code>$request_time</code>；做真实 IP 还原时加 <code>$http_x_forwarded_for</code>。</p>
+
+  <h2>常见状态码</h2>
+  <table>
+    <thead><tr><th>状态码</th><th>含义</th><th>在日志分析里要看什么</th></tr></thead>
+    <tbody>
+      <tr><td>200</td><td>成功</td><td>真实页面访问、TOP 页面</td></tr>
+      <tr><td>302</td><td>临时重定向</td><td>旧链接迁移是否生效</td></tr>
+      <tr><td>304</td><td>未修改</td><td>缓存命中，字节数为 0</td></tr>
+      <tr><td>404</td><td>未找到</td><td>坏链，或扫描器在试探路径</td></tr>
+      <tr><td>5xx</td><td>服务端错误</td><td>应用/上游故障，优先排查</td></tr>
+    </tbody>
+  </table>
+
+  <h2>实验</h2>
+  <p>给站点加一条 <code>/healthz</code>，要求返回 200 且 <code>access_log off</code>；然后用 <code>curl</code> 连打 100 次，确认 <code>access.log</code> 没有多出 100 行。</p>
+</article>
+</main>
+
+<footer class="site-footer">
+  <span>© <span id="year">2026</span> Unix &amp; Linux 课程组</span>
+  <span><a href="/courses/">返回课程目录</a></span>
+</footer>
+</body>
+</html>

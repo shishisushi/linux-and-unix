@@ -1,0 +1,10 @@
+.env
+.env.bak.*
+out/
+data/logs/*
+!data/logs/.gitkeep
+dist/
+*.tar.gz
+*.sha256
+*.tmp
+.DS_Store
