@@ -12,7 +12,7 @@
 ## 1. 三条命令
 
 ```bash
-git clone <repo> logops && cd logops
+git clone <repo> linux-and-unix && cd linux-and-unix/logops
 chmod +x ./*.sh tools/*.sh
 ./init.sh
 ./deploy.sh --demo

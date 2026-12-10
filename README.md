@@ -5,11 +5,14 @@
 ## 项目
 
 ```bash
-cd logops
+git clone https://github.com/shishisushi/linux-and-unix.git
+cd linux-and-unix/logops
 chmod +x ./*.sh tools/*.sh
 ./init.sh
 ./deploy.sh --demo
 ```
+
+> 若已经站在仓库根目录（能看到本 `README.md`），第二条换成 `cd logops` 即可。
 
 - 站点：http://127.0.0.1:8080/
 - 看板：http://127.0.0.1:8080/report/
