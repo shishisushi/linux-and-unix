@@ -3,7 +3,8 @@
 set -euo pipefail
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 # shellcheck source=../lib/common.sh
-. "$ROOT/lib/common.sh"
+# source 引入公共函数库 common.sh,提供通用工具函数
+source "$ROOT/lib/common.sh"
 
 TMP=$(mktemp -d "${TMPDIR:-/tmp}/logops-test.XXXXXX")
 cleanup() { rm -rf "$TMP"; }

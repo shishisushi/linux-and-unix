@@ -10,6 +10,7 @@
 set -euo pipefail
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 # shellcheck source=lib/common.sh
+# import shared common functions
 . "$ROOT/lib/common.sh"
 
 usage() {
@@ -54,7 +55,11 @@ while (( $# )); do
 done
 
 [[ -n "$LOG" ]] || { usage >&2; exit 2; }
-is_uint "$TOP" && (( TOP >= 1 && TOP <= 100 )) || { err "--top 必须是 1-100 的整数"; exit 2; }
+if ! ( is_uint "$TOP" && (( TOP >= 1 && TOP <= 100 )) ); then
+  err "--top 必须是 1-100 的整数"
+  exit 2
+fi
+
 [[ -e "$LOG" ]] || { err "日志不存在: $LOG"; exit 3; }
 [[ -r "$LOG" && -s "$LOG" ]] || { err "日志不可读或为空: $LOG"; exit 3; }
 if [[ "$LOG" == *.gz ]]; then need gzip; fi
@@ -352,14 +357,14 @@ write_top_md() {
   printf '| 排名 | URL | 次数 | 占比 | 独立 IP |\n|---:|---|---:|---:|---:|\n'
   while IFS=$'\t' read -r count url uips; do
     rank=$((rank + 1))
-    printf '| %d | `%s` | %d | %s%% | %d |\n' "$rank" "$(md_escape "$url")" "$count" "$(pct_of "$count")" "$uips"
+    printf -- "%d | '%s' | %d | %s%% | %d |\n" "$rank" "$(md_escape "$url")" "$count" "$(pct_of "$count")" "$uips"
   done < "$raw"
 }
 
 {
   printf '# 站点访问分析报告\n\n'
   printf -- '- 生成时间: %s\n' "$generated_at"
-  printf -- '- 日志文件: `%s`（%s bytes）\n' "$LOG" "$log_size"
+  printf -- "- 日志文件：'%s' (%s bytes) \n" "$LOG" "$log_size"
   printf -- '- 日志格式: %s / 时区: %s\n' "$log_format" "$log_tz"
   printf -- '- 总行数: %d（解析 %d，跳过 %d）\n' "$total" "$parsed" "$skipped"
   printf -- '- 非 HTTP 请求行: %d；absolute-form: %d；PRI: %d\n' "$invalid" "$absolute" "$pri_requests"
@@ -372,8 +377,8 @@ write_top_md() {
   printf '| 合法 HTTP 请求 | %d |\n' "$valid_http"
   printf '| 非 HTTP 请求 | %d |\n' "$invalid"
   printf '| 独立 IP | %d |\n' "$unique_ips"
-  printf '| TOP URL | `%s`（%d 次） |\n' "$(md_escape "$top_url")" "$top_url_hits"
-  printf '| TOP 200 页面 | `%s`（%d 次） |\n' "$(md_escape "$top_page")" "$top_page_hits"
+  printf "| TOP URL | '%s' (%d 次)  |\n" "$(md_escape "$top_url")" "$top_url_hits"
+  printf "| TOP 200 页面 | '%s' (%d 次) |\n" "$(md_escape "$top_page")" "$top_page_hits"
   printf '| 5xx | %d |\n' "$s5"
   printf '| 峰值小时 | %02d 点（%d 次，%s%%） |\n' "$peak_hour" "$peak_hour_requests" "$(pct_of "$peak_hour_requests")"
   printf '| 总流量 | %s（%d bytes） |\n' "$(human_bytes "$total_bytes")" "$total_bytes"
@@ -399,7 +404,7 @@ write_top_md() {
   else
     printf '| 次数 | 状态码 | URL |\n|---:|---:|---|\n'
     while IFS=$'\t' read -r cnt key; do
-      printf '| %d | %s | `%s` |\n' "$cnt" "${key%% *}" "$(md_escape "${key#* }")"
+      printf "| %d | %s | '%s' |\n" "$cnt" "${key%% *}" "$(md_escape "${key#* }")"
     done < "$FIVEXX_FILE"
     printf '\n'
   fi
@@ -417,7 +422,8 @@ write_top_md() {
   printf -- '- 总流量: %s（%d bytes），平均 %s bytes/请求\n' "$(human_bytes "$total_bytes")" "$total_bytes" \
     "$(awk -v b="$total_bytes" -v n="$parsed" 'BEGIN { if (n) printf "%.1f", b / n; else print "0" }')"
   if (( request_time_available == 0 )); then
-    printf -- '- 平均/P95 响应时间: n/a（日志没有 `$request_time`）\n\n'
+    printf -- '- 平均 P95 响应时间：n/a（日志没有 %s）\n\n' '`request_time`'
+
   else
     printf -- '- 平均响应时间: %s ms；P95: %s ms（基于 %d 条样本）\n\n' "$avg_rt" "$p95_rt" "$rt_count"
   fi

@@ -4,6 +4,7 @@
 set -euo pipefail
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 # shellcheck source=lib/common.sh
+# load shared common helper functions
 . "$ROOT/lib/common.sh"
 
 usage() {
@@ -34,7 +35,11 @@ while (( $# )); do
   esac
 done
 
-is_uint "$REQUESTS" && (( REQUESTS >= 1 && REQUESTS <= 10000 )) || { err "--requests 必须是 1-10000 的整数"; exit 2; }
+if ! ( is_uint "$REQUESTS" && (( REQUESTS >= 1 && REQUESTS <= 10000 )) ); then
+  err "--requests 必须是 1-10000 的整数"
+  exit 2
+fi
+
 URL=${URL%/}
 need curl
 
