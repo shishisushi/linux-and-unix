@@ -185,4 +185,16 @@ if [[ $RC -eq 0 ]]; then
 else
   [[ $QUIET -eq 1 ]] || log "巡检发现异常，详见 $ALERT_LOG"
 fi
+# 日志轮转：清理过期日志，保留 RETENTION_DAYS 天
+RETENTION_DAYS="${RETENTION_DAYS:-7}"
+LOG_DIR="$ROOT/$(dirname "$LOG_FILE")"
+
+if [[ -d "$LOG_DIR" ]] && have find; then
+  log "清理 $LOG_DIR 中超过 $RETENTION_DAYS 天的 .log 文件"
+  find "$LOG_DIR" -name "*.log" -type f -mtime "+$RETENTION_DAYS" -print -delete
+else
+  log "日志目录 $LOG_DIR 不存在，跳过轮转"
+fi
+
 exit "$RC"
+ 
