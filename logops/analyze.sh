@@ -170,7 +170,7 @@ absolute=$(awk -F'\t' '$11 == "abs" { n++ } END { print n + 0 }' "$FACTS_TMP")
 pri_requests=$(awk -F'\t' '$11 == "pri" { n++ } END { print n + 0 }' "$FACTS_TMP")
 unique_ips=$(cut -f1 "$FACTS_TMP" | sort -u | wc -l | tr -d ' ')
 total_bytes=$(awk -F'\t' '{ s += $7 } END { printf "%.0f", s }' "$FACTS_TMP")
-log_tz=$(cut -f9 "$FACTS_TMP" | sort | uniq -c | sort -k1,1nr -k2,2 | head -n 1 | awk '{ print $2 }')
+log_tz=$(cut -f9 "$FACTS_TMP" | sort | uniq -c | sort -k1,1nr -k2,2 | awk 'NR == 1 { print $2 }')
 log_tz=${log_tz:--}
 first_ts=$(head -n 1 "$FACTS_TMP" | cut -f10)
 last_ts=$(tail -n 1 "$FACTS_TMP" | cut -f10)
@@ -193,7 +193,7 @@ awk -F'\t' '{ c[$6]++ } END { for (k in c) printf "%s\t%d\n", k, c[k] }' "$FACTS
   | sort -k1,1n > "$STATUS_FILE"
 
 status_count() {
-  awk -F'\t' -v s="$1" '$1 == s { print $2 }' "$STATUS_FILE" | head -n 1
+  awk -F'\t' -v s="$1" '$1 == s && !shown { print $2; shown = 1 }' "$STATUS_FILE"
 }
 status_class() {
   awk -F'\t' -v c="$1" 'substr($1, 1, 1) == c { n += $2 } END { print n + 0 }' "$STATUS_FILE"
@@ -206,7 +206,7 @@ s5=$(status_class 5)
 HOURLY_FILE="$TMPDIR_RUN/hourly.txt"
 awk -F'\t' '{ c[$3]++ } END { for (h = 0; h < 24; h++) { k = sprintf("%02d", h); printf "%s\t%d\n", k, c[k] + 0 } }' \
   "$FACTS_TMP" > "$HOURLY_FILE"
-peak_line=$(sort -k2,2nr "$HOURLY_FILE" | head -n 1)
+peak_line=$(sort -k2,2nr "$HOURLY_FILE" | awk 'NR == 1')
 peak_hour_label=$(printf '%s' "$peak_line" | cut -f1)
 peak_hour=$((10#$peak_hour_label))
 peak_hour_requests=$(printf '%s' "$peak_line" | cut -f2)
@@ -233,7 +233,9 @@ write_top_raw() {
           for (k in seen) { split(k, p, SUBSEP); u[p[1]]++ }
           for (x in hits) printf "%d\t%s\t%d\n", hits[x], x, u[x] + 0
         }' "$FACTS_TMP" ;;
-  esac | sort -k1,1nr -k2,2 | head -n "$TOP" > "$out"
+  esac | sort -k1,1nr -k2,2 > "$out.sorted"
+  head -n "$TOP" "$out.sorted" > "$out"
+  rm -f -- "$out.sorted"
 }
 
 TOP_ALL="$TMPDIR_RUN/top-all.txt"
@@ -411,7 +413,7 @@ write_top_md() {
 
   printf '## 5. 访问时段分布\n\n'
   printf '| 小时 | 请求 | 占比 | 柱状 |\n|---:|---:|---:|---|\n'
-  max_h=$(sort -k2,2nr "$HOURLY_FILE" | head -n 1 | cut -f2)
+  max_h=$(sort -k2,2nr "$HOURLY_FILE" | awk 'NR == 1 { print $2 }')
   awk -F'\t' -v max="$max_h" -v t="$parsed" '{
     w = (max > 0) ? int($2 / max * 40 + 0.5) : 0
     printf "| %s | %d | %.2f%% | `%s` |\n", $1, $2, $2 * 100 / t, substr("########################################", 1, w)
