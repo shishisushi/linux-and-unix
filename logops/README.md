@@ -196,7 +196,8 @@ docker compose restart web
 | 非 root / healthy | UID 101；`compose ps` healthy |
 | 数据持久化 | `data/logs`、`out` 绑定挂载 |
 | 巡检告警 | 停容器后 `./check.sh` exit 1，写 `out/alert.log` |
-| 一键部署 / 离线 | `deploy.sh`、`make save` + `install.sh` |
+| 一键部署 | `./deploy.sh --demo`，从零到可访问 ≤10 分钟 |
+| 离线迁移 | `make save` 导出 `dist/logops-web-1.0.tar.gz` 与 `.sha256`；断网机器 `./install.sh --tar ... --sha256 ...` 校验后 `docker load`，`compose up --no-build` 启动并等 healthy |
 
 ---
 
