@@ -17,6 +17,8 @@ _access_profile.txt
 .DS_Store
 Thumbs.db
 *.docx
+# 课程设计报告是本仓库的交付物，按例外放行
+!docs/report/*.docx
 
 # the project keeps its own copy under logops/data/samples/
 /access.log
