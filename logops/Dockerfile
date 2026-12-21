@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM nginxinc/nginx-unprivileged:1.27-alpine
+FROM nginx:alpine
 
 USER root
 
