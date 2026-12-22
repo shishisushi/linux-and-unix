@@ -10,9 +10,9 @@ RUN apk add --no-cache tzdata \
 
 COPY conf/nginx.conf   /etc/nginx/nginx.conf
 COPY conf/default.conf /etc/nginx/conf.d/default.conf
-COPY site/             /usr/share/nginx/html/
 
 RUN mkdir -p /usr/share/nginx/html/report \
+ && rm -f /usr/share/nginx/html/index.html /usr/share/nginx/html/50x.html \
  && chown -R 101:101 /usr/share/nginx/html
 
 USER 101
